@@ -1,0 +1,4 @@
+interface:
+  display_name: "JLCPCB Parts"
+  short_description: "Search the JLCPCB / LCSC parts catalogue from the CLI"
+  default_prompt: "Use this skill to find JLCPCB-stocked parts via the jlcpcb-parts CLI: search by MPN/function/package/parametric attrs, look up LCSC numbers, and inspect part details."

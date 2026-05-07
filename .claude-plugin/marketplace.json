@@ -1,0 +1,14 @@
+{
+  "name": "jlcpcb-skills",
+  "owner": {
+    "name": "mash",
+    "url": "https://github.com/mash"
+  },
+  "plugins": [
+    {
+      "name": "jlcpcb-skills",
+      "source": "./",
+      "description": "Claude Code skill and bundled scripts for searching the JLCPCB / LCSC parts catalogue."
+    }
+  ]
+}

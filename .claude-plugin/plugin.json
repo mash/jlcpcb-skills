@@ -1,0 +1,13 @@
+{
+  "name": "jlcpcb-skills",
+  "version": "0.1.0",
+  "description": "Claude Code skill and bundled scripts for searching the JLCPCB / LCSC parts catalogue.",
+  "author": {
+    "name": "mash",
+    "url": "https://github.com/mash"
+  },
+  "homepage": "https://github.com/mash/jlcpcb-skills",
+  "repository": "https://github.com/mash/jlcpcb-skills",
+  "license": "MIT",
+  "keywords": ["jlcpcb", "lcsc", "parts", "bom", "eda", "hardware"]
+}

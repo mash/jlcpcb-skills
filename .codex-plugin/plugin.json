@@ -1,0 +1,30 @@
+{
+  "name": "jlcpcb-skills",
+  "version": "0.1.0",
+  "description": "Codex skill and scripts for searching the JLCPCB / LCSC parts catalogue.",
+  "author": {
+    "name": "mash",
+    "email": "",
+    "url": "https://github.com/mash"
+  },
+  "homepage": "https://github.com/mash/jlcpcb-skills",
+  "repository": "https://github.com/mash/jlcpcb-skills",
+  "license": "MIT",
+  "keywords": ["jlcpcb", "lcsc", "parts", "bom", "eda", "hardware"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "JLCPCB Skills",
+    "shortDescription": "JLCPCB / LCSC parts-catalogue search for Codex.",
+    "longDescription": "A Codex skill and CLI for searching the JLCPCB / LCSC parts catalogue by MPN, function, package, parametric attributes, or category, and looking up LCSC numbers for KiCad symbols.",
+    "developerName": "mash",
+    "category": "Developer Tools",
+    "capabilities": ["Read"],
+    "websiteURL": "https://github.com/mash/jlcpcb-skills",
+    "defaultPrompt": [
+      "Find a JLCPCB Basic 0.1uF 0603 X7R capacitor.",
+      "Look up the LCSC number for this MPN.",
+      "Suggest in-stock alternates for this part."
+    ],
+    "brandColor": "#2F80ED"
+  }
+}
