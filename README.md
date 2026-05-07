@@ -40,11 +40,24 @@ For agents that do not manage skills automatically, copy the desired folders und
 
 The bundled scripts are stdlib-only — no external Python packages required.
 
-Install the package to expose the `jlcpcb-parts` console script:
+## Install
+
+Pick one of three forms; each exposes the `jlcpcb-parts` console script.
 
 ```bash
-pip install .
+# A. Just want the CLI — no git clone required.
+pip install git+https://github.com/mash/jlcpcb-skills.git
+
+# B. Isolated CLI — recommended if you don't want to mix into your project's venv.
+pipx install git+https://github.com/mash/jlcpcb-skills.git
+
+# C. Hacking on the scripts — clone, then install editable from the repo root.
+git clone https://github.com/mash/jlcpcb-skills.git
+cd jlcpcb-skills
+pip install -e .
 ```
+
+`pip install .` only works from the **repo root** (where `pyproject.toml` lives) — running it inside `skills/jlcpcb-parts/` will fail. Single-skill download via the GitHub UI is therefore not enough to get the CLI; use form A or C above.
 
 Example prompts after import:
 

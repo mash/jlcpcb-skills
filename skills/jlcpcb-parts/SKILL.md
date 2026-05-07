@@ -5,88 +5,82 @@ description: Search the JLCPCB / LCSC parts catalogue from the command line via 
 
 # JLCPCB Parts
 
-Plain-text CLI (no JSON) for the JLCPCB / LCSC catalogue.
+Plain-text CLI (no JSON) over a local snapshot of the JLCPCB / LCSC catalogue.
 
 ## Install
 
-From the root of this repository (after cloning):
-
 ```bash
-pip install .
+pip install git+https://github.com/mash/jlcpcb-skills.git   # one-shot, no clone
+# or `pipx install git+...` to isolate; or clone + `pip install -e .` from repo root.
 ```
 
-This exposes the `jlcpcb-parts` console script. The bundled scripts are pure stdlib.
-
-## Usage
-
-```bash
-jlcpcb-parts <command> ...
-```
-
-LCSC numbers display with `C` prefix (`C2040`); inputs accept `C2040` or `2040`.
+`pip install .` only works from the repo root (where `pyproject.toml` lives) — not from inside `skills/jlcpcb-parts/`.
 
 ## Commands
 
-- `update` — force-refresh the cached SQLite (~100MB DL, builds local ~600MB SQLite).
-- `search [<query>] [filters...]` — substring search on MPN/description and/or filters (AND-combined). Default limit 20.
-- `show <LCSC>` — base fields, attributes, price tiers, datasheet URL, JLC partdetail URL.
+LCSC numbers display as `C2040`; inputs accept `C2040` or `2040`.
+
+- `update` — refresh the cached SQLite (~100 MB DL → ~600 MB local).
+- `search [<query>] [filters...]` — substring on MPN/description and/or filters (AND). Default limit 20.
+- `show <LCSC>` — fields, attributes, price tiers, datasheet URL, partdetail URL. `partdetail` always emitted; other lines may be empty (record incomplete, not a CLI error).
 - `schema` — categories with part counts.
-- `schema <category>` — attribute keys + up to 8 sample values each.
+- `schema <category>` — attribute keys + ≤8 sample values each.
 
 ### `search` filters
 
-- `--category <name>` exact (discover via `schema`)
+- `--category <name>` exact (use `schema` to discover)
 - `--package <name>` exact (`0603`, `SOT-23-5`)
 - `--manufacturer <name>` substring, case-insensitive
 - `--min-stock <N>`
-- `--basic` | `--preferred` (JLC tier, mutex)
-- `--attr "Key OP Value"` repeatable. Ops: `=` `>=` `<=` `>` `<` `~`. SI-prefixed numbers parsed (`0.1uF`, `25V`, `1k`).
-- `--limit N` — applied **after** ordering (top-N in the order below)
-- `--text-fallback` — if `--attr` filters yield 0 hits, retry with the attr **values** substring-matched against MPN/description (rescues parts whose upstream attribute fields are corrupt or use vendor-specific notation)
+- `--basic` | `--preferred` (mutex)
+- `--attr "Key OP Value"` repeatable. Ops: `=` `>=` `<=` `>` `<` `~`. SI numbers parsed (`0.1uF`, `25V`, `1k`).
+- `--limit N` — applied after ordering
+- `--text-fallback` — when `--attr` yields 0, retry by substring-matching attr values against MPN/description
 
-Output columns: `LCSC  MPN  Pkg  Type  Stock  $1  $100  Description`. Order: basic → pref → ext, then stock desc, unit-price asc.
+Output: `LCSC MPN Pkg Type Stock $1 $100 Description`. Ordering: basic → pref → ext, then stock desc, then $1 asc.
 
-**Attribute keys are category-specific and not guessable.** Always run `schema <category>` first and copy the exact key (capitalisation matters). Values are SI-formatted (`100nF`, `50V`); `--attr` accepts any SI form (`0.1uF`, `100k`) and the `~` operator does substring match on text values.
+**Attribute keys are category-specific and not guessable.** Run `schema <category>` first and copy the key verbatim (capitalisation matters). The `~` operator substring-matches text values.
 
-## Cache & freshness
+## Cache
 
-- Cache: `$XDG_CACHE_HOME/jlcpcb-parts/components.sqlite3` (else `~/.cache/...`), shared across repos.
-- First non-`update` command auto-downloads if missing.
-- Every command prints DB age to **stderr**: `# JLCPCB DB: built 2026-05-02 (2d ago)`. The timestamp is the upstream `manifest.json:created` (yaqwsx refreshes every ~6h), not an HTTP `Last-Modified`. Age ≥ 7d adds `⚠ DB is Nd old — run 'update'`.
+`$XDG_CACHE_HOME/jlcpcb-parts/components.sqlite3` (else `~/.cache/...`). Auto-downloads on first non-`update` command. Every run prints DB age to **stderr** (`# JLCPCB DB: built ... (Nd ago)`); ≥7d adds `⚠ run 'update'`.
 
 ## Examples
 
 ```bash
-# MPN lookup
-jlcpcb-parts search "STWLC38JRM"
+jlcpcb-parts search "STWLC38JRM"                    # MPN lookup
+jlcpcb-parts show C14663                            # detail
+jlcpcb-parts schema "Resistors"                     # discover attribute keys
 
-# Parametric: 0.1uF 0603 25V+ Basic caps
+# 0.1uF 0603 X7R 25V+ Basic — keys copied from `schema "Capacitors"`;
+# always re-verify keys for other categories.
 jlcpcb-parts search --category "Capacitors" --package 0603 \
-    --attr "Capacitance=0.1uF" --attr "Voltage Rated>=25V" --basic --limit 10
-
-# Detail
-jlcpcb-parts show C14663
-
-# Discover attributes before querying
-jlcpcb-parts schema "Resistors"
+    --attr "Capacitance=0.1uF" \
+    --attr "Allowable voltage>=25V" \
+    --attr "Temperature coefficient=X7R" \
+    --basic --limit 10
 ```
 
-## Troubleshooting
+## Troubleshooting (zero results — top-down)
 
-Zero results — work the funnel from the most-likely cause:
+1. **Wrong attribute key.** Re-run `schema <category>` and copy verbatim. Capacitors expose `Temperature coefficient` (X7R/C0G/NP0); some other subcategories expose `Dielectric`. Don't trust example keys for a different category.
+2. **Operator too strict.** Swap `=` for `~` on text-ish attrs.
+3. **Tier filter too narrow.** Drop `--basic` / `--preferred`.
+4. **Corrupt attr fields.** yaqwsx occasionally mis-routes MPN tokens into wrong keys. Add `--text-fallback`.
+5. **Absent from upstream.** yaqwsx drops parts OOS >120d, and a current part is occasionally missing from a snapshot. Try in **parallel** (concurrent searches, not serial):
+   - shorter MPN substring (`CH32V003F4P6` → `CH32V003`) to catch reel/packaging suffixes
+   - MPN with `-` `.` `()` stripped (vendor formatting differs from upstream rows)
+   - `--manufacturer` substring
+   - `--text-fallback` on the structured filter
 
-1. **Wrong attribute key** — re-run `schema <category>` and copy the exact key name. X7R lives under `Dielectric` for some subcategories and `Temperature Coefficient` for others.
-2. **Too-strict operator** — swap `=` for `~` (substring) on text-ish attributes (`--attr "Dielectric~X7R"`).
-3. **Tier filter too narrow** — drop `--basic` / `--preferred` to include extended parts.
-4. **Corrupt or vendor-specific attribute fields** — yaqwsx's parser occasionally mis-routes MPN tokens into wrong attribute keys (e.g. TORCH `CT41G-...-2X1-...-K(N)` puts `2X1` in `Temperature coefficient`; the `(N)` actually denotes NP0). Add `--text-fallback` to retry the search with attr values matched against MPN/description when the structured filter returns 0.
-5. **Absent from upstream** — yaqwsx drops parts that have been out of stock for >120 days; truly rare or new parts may not appear.
-6. **Stale DB** — if the stderr banner shows `⚠ DB is Nd old`, run `update` and retry.
+   If still empty, **report the absence to the caller with the queries you tried**. Do not substitute an unrelated hit (e.g. an eval-kit SKU sharing a prefix), and do not scrape `jlcpcb.com` / `lcsc.com`. The caller supplies the C# manually; then `jlcpcb-parts show <C#>` distinguishes "missing locally" from "retired everywhere".
+6. **Stale DB.** If stderr shows `⚠ DB is Nd old`, run `update`.
 
 ## Out of scope
 
 - Writing LCSC# back to a KiCad symbol — use `kicad-tool`'s `sch edit set-property`.
-- Live stock & price feeds — the local DB is a snapshot refreshed every ~6h upstream; current JLC stock may differ.
+- Live stock / price — the local DB is a ~6h snapshot.
 
 ## Scripts
 
-Scripts live under `skills/jlcpcb-parts/scripts/`. `jlcpcb_parts.py` is the only entry point; `db_cache.py` and `search.py` are imports-only.
+`skills/jlcpcb-parts/scripts/jlcpcb_parts.py` is the entry point; `db_cache.py` and `search.py` are imports-only.
