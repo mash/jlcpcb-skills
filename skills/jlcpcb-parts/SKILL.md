@@ -7,14 +7,18 @@ description: Search the JLCPCB / LCSC parts catalogue from the command line via 
 
 Plain-text CLI (no JSON) over a local snapshot of the JLCPCB / LCSC catalogue.
 
-## Install
+## Bootstrap (first run)
 
-```bash
-pip install git+https://github.com/mash/jlcpcb-skills.git   # one-shot, no clone
-# or `pipx install git+...` to isolate; or clone + `pip install -e .` from repo root.
-```
+Before any subcommand:
 
-`pip install .` only works from the repo root (where `pyproject.toml` lives) — not from inside `skills/jlcpcb-parts/`.
+1. `command -v jlcpcb-parts` — if found, skip the rest.
+2. Otherwise inspect the host's Python (`which python3`, `pipx --version`, `uv --version`, `$VIRTUAL_ENV`, PEP 668 `EXTERNALLY-MANAGED`) and pick a fitting install method. Source URL is always `git+https://github.com/mash/jlcpcb-skills.git`. Examples — pick one, don't run blindly:
+   - `pipx install git+…` (preferred when available)
+   - `uv tool install git+…`
+   - `pip install git+…` inside an active venv
+   - PEP 668-locked system Python: install `pipx` first instead of `--break-system-packages`
+3. Confirm with the user before touching system Python or using `--break-system-packages`.
+4. Re-check `command -v jlcpcb-parts`. If still missing, fall back to `python3 -m jlcpcb_parts <args>` and tell the user how to fix PATH (`pipx ensurepath`, etc.).
 
 ## Commands
 

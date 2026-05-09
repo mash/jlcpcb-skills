@@ -29,14 +29,14 @@ Update the local JLCPCB parts catalogue.
 
 ## Install
 
-Ask your coding agent to import the skill **and** install the companion `jlcpcb-parts` Python CLI — the skill calls the CLI, so both are required.
+In Claude Code:
 
-```text
-Import https://github.com/mash/jlcpcb-skills as a local skill,
-and install its jlcpcb-parts CLI with pip so the skill's commands resolve.
+```
+/plugin marketplace add mash/jlcpcb-skills
+/plugin install jlcpcb-skills@jlcpcb-skills
 ```
 
-The skill becomes available on the next Claude Code session start.
+Available next session. The skill installs the `jlcpcb-parts` CLI itself on first use, picking the method (pipx / uv / venv pip / …) that fits your Python environment. To skip bootstrap, install `git+https://github.com/mash/jlcpcb-skills.git` yourself however you like.
 
 ## Data source
 
