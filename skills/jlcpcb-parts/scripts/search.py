@@ -520,7 +520,7 @@ def format_show(row: sqlite3.Row) -> str:
 
     if row["datasheet"]:
         lines.append(f"datasheet: {row['datasheet']}")
-    lines.append(f"jlcpcb_url: https://jlcpcb.com/partdetail/{lcsc_n}")
+    lines.append(f"jlcpcb_url: https://jlcpcb.com/partdetail/{fmt_lcsc(lcsc_n)}")
     return "\n".join(lines)
 
 
